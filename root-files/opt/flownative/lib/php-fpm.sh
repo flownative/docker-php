@@ -126,12 +126,16 @@ php_fpm_initialize() {
 
     if is_boolean_yes "${PHP_TIDEWAYS_ENABLE}"; then
         info "PHP-FPM: Tideways is enabled"
+        # Supervisor uses this variable to decide if the Tideways daemon is started,
+        # but does not accept all values is_boolean_yes() does
+        export PHP_TIDEWAYS_ENABLE="true"
         # The file has been renamed already if the container was restarted
         if [ -f "${PHP_CONF_PATH}/conf.d/php-ext-tideways.ini.inactive" ]; then
             mv -f "${PHP_CONF_PATH}/conf.d/php-ext-tideways.ini.inactive" "${PHP_CONF_PATH}/conf.d/php-ext-tideways.ini"
         fi
     else
         info "PHP-FPM: Tideways is disabled"
+        export PHP_TIDEWAYS_ENABLE="false"
     fi
 
     # Create a file descriptor for the PHP-FPM log output and clean up the log lines a bit:

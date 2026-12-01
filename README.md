@@ -96,7 +96,7 @@ similar mechanism in Kubernetes or your actual platform.
 | PHP_SPX_IP_WHITELIST              | string  |                                        | The IP address white list used for authentication as a comma separated list of IP addresses†                                                        |
 | PHP_SPX_IP_VAR                    | string  | REMOTE_ADDR                            | The $_SERVER key holding the client IP address used for authentication                                                                              |
 | PHP_SPX_TRUSTED_PROXIES           | string  | 127.0.0.1                              | The trusted proxy list as a comma separated list of IP addresses†, ingored when `PHP_SPX_IP_VAR`is `REMOTE_ADDR`                                    |
-| PHP_TIDEWAYS_ENABLE               | boolean | false                                  | Enable or disable the Tideways extension, see [Tideways](#tideways)                                                                                 |
+| PHP_TIDEWAYS_ENABLE               | boolean | false                                  | Enable or disable the Tideways extension and daemon, see [Tideways](#tideways)                                                                      |
 | TIDEWAYS_APIKEY                   | string  |                                        | The API key of the Tideways project, required for Tideways to collect data                                                                          |
 | TIDEWAYS_SERVICE                  | string  |                                        | Name of the Tideways service requests are assigned to; if empty, Tideways uses "app" unless it detects a service                                    |
 | TIDEWAYS_TRACE_SAMPLE_RATE        | integer | 25                                     | Percentage of requests executed with the Timeline Profiler; other requests are still monitored                                                      |
@@ -106,8 +106,8 @@ similar mechanism in Kubernetes or your actual platform.
 
 ### Tideways
 
-The [Tideways](https://tideways.com) extension is installed, but only
-loaded if `PHP_TIDEWAYS_ENABLE` is set to `true`:
+The [Tideways](https://tideways.com) extension and daemon are installed,
+but only loaded and started if `PHP_TIDEWAYS_ENABLE` is set to `true`:
 
 ```yaml
 services:
@@ -125,8 +125,10 @@ precedence over the corresponding settings in `php.ini`. They can be
 overridden per virtual host with [FastCGI parameters of the same
 name](https://support.tideways.com/documentation/setup/configuration/configure-tideways-for-each-nginx-vhost.html).
 
-The extension sends its data to the Tideways daemon, which is not part
-of this image and needs to run separately.
+The extension sends its data to the daemon using the Unix socket
+`/var/run/tideways/tidewaysd.sock`, so no port needs to be exposed. The
+daemon is run by Supervisor, logs to the console and needs to be able to
+reach `https://ingest.tideways.com`.
 
 ## Security aspects
 
