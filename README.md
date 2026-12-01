@@ -97,10 +97,9 @@ similar mechanism in Kubernetes or your actual platform.
 | PHP_SPX_IP_VAR                    | string  | REMOTE_ADDR                            | The $_SERVER key holding the client IP address used for authentication                                                                              |
 | PHP_SPX_TRUSTED_PROXIES           | string  | 127.0.0.1                              | The trusted proxy list as a comma separated list of IP addresses†, ingored when `PHP_SPX_IP_VAR`is `REMOTE_ADDR`                                    |
 | PHP_TIDEWAYS_ENABLE               | boolean | false                                  | Enable or disable the Tideways extension, see [Tideways](#tideways)                                                                                 |
-| TIDEWAYS_APIKEY                   | string  |                                        | The API key of the Tideways project                                                                                                                 |
-| TIDEWAYS_CONNECTION               | string  | unix:///var/run/tideways/tidewaysd.sock | Address of the Tideways daemon, for example "tcp://tideways-daemon:9135"                                                                            |
-| TIDEWAYS_SERVICE                  | string  | app                                    | Name of the service the traces are assigned to                                                                                                      |
-| TIDEWAYS_TRACE_SAMPLE_RATE        | integer | 25                                     | Percentage of requests to trace                                                                                                                     |
+| TIDEWAYS_APIKEY                   | string  |                                        | The API key of the Tideways project, required for Tideways to collect data                                                                          |
+| TIDEWAYS_SERVICE                  | string  |                                        | Name of the Tideways service requests are assigned to; if empty, Tideways uses "app" unless it detects a service                                    |
+| TIDEWAYS_TRACE_SAMPLE_RATE        | integer | 25                                     | Percentage of requests executed with the Timeline Profiler; other requests are still monitored                                                      |
 |                                   |         |                                        |                                                                                                                                                     |
 
 † – `*` (match all) and subnet masks (e.g. `192.168.1.0/24`) are supported.
@@ -108,12 +107,7 @@ similar mechanism in Kubernetes or your actual platform.
 ### Tideways
 
 The [Tideways](https://tideways.com) extension is installed, but only
-loaded if `PHP_TIDEWAYS_ENABLE` is set to `true`. The `TIDEWAYS_*`
-variables are read by the extension itself.
-
-The extension sends its data to the Tideways daemon, which is not part
-of this image and needs to run separately, for example as another
-container:
+loaded if `PHP_TIDEWAYS_ENABLE` is set to `true`:
 
 ```yaml
 services:
@@ -122,14 +116,17 @@ services:
     environment:
       - PHP_TIDEWAYS_ENABLE=true
       - TIDEWAYS_APIKEY=your-api-key
-      - TIDEWAYS_CONNECTION=tcp://tideways-daemon:9135
-
-  tideways-daemon:
-    image: ghcr.io/tideways/daemon
+      - TIDEWAYS_SERVICE=app
+      - TIDEWAYS_TRACE_SAMPLE_RATE=25
 ```
 
-The daemon does not authenticate its clients, so do not expose its port
-publicly.
+The `TIDEWAYS_*` variables are read by the extension itself and take
+precedence over the corresponding settings in `php.ini`. They can be
+overridden per virtual host with [FastCGI parameters of the same
+name](https://support.tideways.com/documentation/setup/configuration/configure-tideways-for-each-nginx-vhost.html).
+
+The extension sends its data to the Tideways daemon, which is not part
+of this image and needs to run separately.
 
 ## Security aspects
 
