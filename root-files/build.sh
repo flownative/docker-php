@@ -248,7 +248,9 @@ build_php_extension() {
         # Download and extract source code
         info "🔌 ${extension_name}: Downloading extension source code from ${extension_url} ..."
 
-        with_backoff "curl -sSL ${extension_url} -o ${extension_name}.tar.gz" "15" || (
+        # Without --fail, curl would save the error page as the archive. The number of
+        # attempts is limited, so a wrong URL fails after about two minutes.
+        with_backoff "curl -sfSL ${extension_url} -o ${extension_name}.tar.gz" "8" || (
             error "Failed downloading extension ${extension_name}"
             exit 1
         )
