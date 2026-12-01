@@ -70,7 +70,7 @@ extensions_tideways_configure_arguments() {
 }
 
 # ---------------------------------------------------------------------------------------
-# extensions_tideways_install() - Install the pre-compiled extension
+# extensions_tideways_install() - Install the pre-compiled extension and the daemon
 #
 # If this function exists, it is called instead of compiling the extension. The module is
 # also copied to "modules", where the build script looks for modules to write to the
@@ -91,4 +91,53 @@ extensions_tideways_install() {
 
     install -D -m 0755 "${module}" "${source_dir}/modules/tideways.so"
     install -D -m 0755 "${module}" "$(php-config --extension-dir)/tideways.so"
+
+    extensions_tideways_install_daemon
+}
+
+# ---------------------------------------------------------------------------------------
+# extensions_tideways_install_daemon() - Install the daemon the extension sends data to
+#
+# The daemon is started by Supervisor, if PHP_TIDEWAYS_ENABLE is true. It creates its
+# socket in /var/run/tideways, which is where the extension expects it by default.
+#
+# Latest version: https://tideways.com/profiler/downloads
+#
+# @global PHP_BASE_PATH
+# @return void
+#
+extensions_tideways_install_daemon() {
+    local -r version="1.19.4"
+    local architecture
+    local url
+    local temporary_dir
+
+    case "$(uname -m)" in
+    x86_64)
+        architecture="amd64"
+        ;;
+    aarch64 | arm64)
+        architecture="aarch64"
+        ;;
+    *)
+        error "🔌 tideways: No daemon available for $(uname -m)"
+        exit 1
+        ;;
+    esac
+
+    url="https://tideways.s3.amazonaws.com/daemon/${version}/tideways-daemon_linux_${architecture}-${version}.tar.gz"
+    temporary_dir="$(mktemp -d)"
+
+    info "🔌 tideways: Downloading daemon from ${url} ..."
+    # The number of attempts is limited, so a wrong URL fails after about two minutes
+    with_backoff "curl -sfSL ${url} -o ${temporary_dir}/tideways-daemon.tar.gz" "8" || (
+        error "Failed downloading the Tideways daemon from ${url}"
+        exit 1
+    )
+
+    tar -xzf "${temporary_dir}/tideways-daemon.tar.gz" -C "${temporary_dir}" --strip-components=1
+    install -m 0755 "${temporary_dir}/tideways-daemon" "${PHP_BASE_PATH}/bin/tideways-daemon"
+    rm -rf "${temporary_dir}"
+
+    install -d -o 1000 -m 0755 /var/run/tideways
 }
