@@ -121,7 +121,8 @@ build_compile_php() {
     php_source_url="https://www.php.net/distributions/php-${PHP_VERSION}.tar.gz"
 
     info "🛠 Downloading source code for PHP ${PHP_VERSION} from ${php_source_url} ..."
-    with_backoff "curl -sfSL ${php_source_url} -o php.tar.gz" "15" || (
+    # The number of attempts is limited, so a wrong URL fails after about two minutes
+    with_backoff "curl -sfSL ${php_source_url} -o php.tar.gz" "8" || (
         error "Failed downloading PHP source from ${php_source_url}"
         exit 1
     )
