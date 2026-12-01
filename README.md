@@ -96,9 +96,40 @@ similar mechanism in Kubernetes or your actual platform.
 | PHP_SPX_IP_WHITELIST              | string  |                                        | The IP address white list used for authentication as a comma separated list of IP addresses†                                                        |
 | PHP_SPX_IP_VAR                    | string  | REMOTE_ADDR                            | The $_SERVER key holding the client IP address used for authentication                                                                              |
 | PHP_SPX_TRUSTED_PROXIES           | string  | 127.0.0.1                              | The trusted proxy list as a comma separated list of IP addresses†, ingored when `PHP_SPX_IP_VAR`is `REMOTE_ADDR`                                    |
+| PHP_TIDEWAYS_ENABLE               | boolean | false                                  | Enable or disable the Tideways extension, see [Tideways](#tideways)                                                                                 |
+| TIDEWAYS_APIKEY                   | string  |                                        | The API key of the Tideways project                                                                                                                 |
+| TIDEWAYS_CONNECTION               | string  | unix:///var/run/tideways/tidewaysd.sock | Address of the Tideways daemon, for example "tcp://tideways-daemon:9135"                                                                            |
+| TIDEWAYS_SERVICE                  | string  | app                                    | Name of the service the traces are assigned to                                                                                                      |
+| TIDEWAYS_TRACE_SAMPLE_RATE        | integer | 25                                     | Percentage of requests to trace                                                                                                                     |
 |                                   |         |                                        |                                                                                                                                                     |
 
 † – `*` (match all) and subnet masks (e.g. `192.168.1.0/24`) are supported.
+
+### Tideways
+
+The [Tideways](https://tideways.com) extension is installed, but only
+loaded if `PHP_TIDEWAYS_ENABLE` is set to `true`. The `TIDEWAYS_*`
+variables are read by the extension itself.
+
+The extension sends its data to the Tideways daemon, which is not part
+of this image and needs to run separately, for example as another
+container:
+
+```yaml
+services:
+  php:
+    image: flownative/php:8.5
+    environment:
+      - PHP_TIDEWAYS_ENABLE=true
+      - TIDEWAYS_APIKEY=your-api-key
+      - TIDEWAYS_CONNECTION=tcp://tideways-daemon:9135
+
+  tideways-daemon:
+    image: ghcr.io/tideways/daemon
+```
+
+The daemon does not authenticate its clients, so do not expose its port
+publicly.
 
 ## Security aspects
 

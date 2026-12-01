@@ -267,38 +267,46 @@ build_php_extension() {
         info "🔌 ${extension_name}: No download URL specified, so not downloading extension source code"
     fi
 
-    # ---------------------------------------------------------------------------------
-    # Configure
+    if declare -F "extensions_${extension_name}_install" >/dev/null; then
+        # ---------------------------------------------------------------------------------
+        # Install pre-compiled extension
+        info "🔌 ${extension_name}: Installing pre-compiled extension ..."
 
-    cd "${extension_dir}"
-    test -f config.m4 || (
-        error "No config.m4 file found in extension directory ${extension_dir}"
-        exit 1
-    )
-
-    info "🔌 ${extension_name}: Running phpize ..."
-    phpize 1>$(debug_device)
-
-    if [[ ${extension_configure_arguments} == "" ]]; then
-        info "🔌 ${extension_name}: Running configure without additional arguments ..."
+        "extensions_${extension_name}_install" "${extension_dir}"
     else
-        info "🔌 ${extension_name}: Running configure ${extension_configure_arguments} ..."
+        # ---------------------------------------------------------------------------------
+        # Configure
+
+        cd "${extension_dir}"
+        test -f config.m4 || (
+            error "No config.m4 file found in extension directory ${extension_dir}"
+            exit 1
+        )
+
+        info "🔌 ${extension_name}: Running phpize ..."
+        phpize 1>$(debug_device)
+
+        if [[ ${extension_configure_arguments} == "" ]]; then
+            info "🔌 ${extension_name}: Running configure without additional arguments ..."
+        else
+            info "🔌 ${extension_name}: Running configure ${extension_configure_arguments} ..."
+        fi
+
+        # For GCC warning options see: https://gcc.gnu.org/onlinedocs/gcc-3.4.4/gcc/Warning-Options.html
+        export CFLAGS='-Wno-deprecated-declarations -Wno-stringop-overflow -Wno-implicit-function-declaration'
+
+        ./configure ${extension_configure_arguments} 1>$(debug_device) || (
+            error "Configure failed for extension ${extension_name}"
+            exit 1
+        )
+
+        # ---------------------------------------------------------------------------------
+        # Compile
+        info "🔌 ${extension_name}: Compiling extension ..."
+
+        make 1>$(debug_device)
+        make install 1>$(debug_device)
     fi
-
-    # For GCC warning options see: https://gcc.gnu.org/onlinedocs/gcc-3.4.4/gcc/Warning-Options.html
-    export CFLAGS='-Wno-deprecated-declarations -Wno-stringop-overflow -Wno-implicit-function-declaration'
-
-    ./configure ${extension_configure_arguments} 1>$(debug_device) || (
-        error "Configure failed for extension ${extension_name}"
-        exit 1
-    )
-
-    # ---------------------------------------------------------------------------------
-    # Compile
-    info "🔌 ${extension_name}: Compiling extension ..."
-
-    make 1>$(debug_device)
-    make install 1>$(debug_device)
 
     # -----------------------------------------------------------------------------------
     # Write extension's .ini file
@@ -324,8 +332,10 @@ build_php_extension() {
 
     info "🔌 ${extension_name}: Cleaning up ..."
 
-    make clean 1>$(debug_device)
-    make distclean 1>$(debug_device)
+    if ! declare -F "extensions_${extension_name}_install" >/dev/null; then
+        make clean 1>$(debug_device)
+        make distclean 1>$(debug_device)
+    fi
 
     if [[ "${extension_build_packages}" != "" ]]; then
         info "🔌 ${extension_name}: Removing build packages"

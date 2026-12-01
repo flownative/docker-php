@@ -60,6 +60,8 @@ RUN export FLOWNATIVE_LOG_PATH_AND_FILENAME=/dev/stdout \
     && /build.sh disable_extension php-spx \
     && /build.sh build_extension php-excimer \
     && /build.sh disable_extension php-excimer \
+    && /build.sh build_extension tideways \
+    && /build.sh disable_extension tideways \
     && /build.sh build_extension ssh2 \
     && /build.sh build_extension mongodb \
     && /build.sh clean
