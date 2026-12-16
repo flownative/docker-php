@@ -8,8 +8,8 @@
 #
 extensions_imagick_prepare() {
     # see: https://imagemagick.org/script/security-policy.php
-    rm -f /etc/ImageMagick-6/policy.xml
-    ln -s ${PHP_BASE_PATH}/build/extensions/imagick/policy.xml /etc/ImageMagick-6/policy.xml
+    rm -f /etc/ImageMagick-7/policy.xml
+    ln -s ${PHP_BASE_PATH}/build/extensions/imagick/policy.xml /etc/ImageMagick-7/policy.xml
 }
 
 # ---------------------------------------------------------------------------------------
@@ -31,7 +31,8 @@ extensions_imagick_build_packages() {
 #
 extensions_imagick_runtime_packages() {
     local packages="
-        libmagickwand-6.q16
+        libmagickwand-7.q16
+        libmagickcore-7.q16-10-extra
     "
     echo $packages
 }
@@ -39,12 +40,12 @@ extensions_imagick_runtime_packages() {
 # ---------------------------------------------------------------------------------------
 # extensions_imagick_url() - Returns the URL leading to the source code archive
 #
-# For new releases see: https://pecl.php.net/package/imagick
+# For new releases see: https://github.com/Imagick/imagick
 #
 # @return string
 #
 extensions_imagick_url() {
-    echo "https://pecl.php.net/get/imagick-3.8.0.tgz"
+    echo "https://github.com/Imagick/imagick/archive/refs/tags/3.8.1.tar.gz"
 }
 
 # ---------------------------------------------------------------------------------------

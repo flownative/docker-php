@@ -47,8 +47,9 @@ build_get_build_packages() {
         re2c
         unzip
 
+        libavif-dev
         libcurl4-openssl-dev
-        libfreetype6-dev
+        libfreetype-dev
         libgmp-dev
         libicu-dev
         libjpeg62-turbo-dev
@@ -59,7 +60,7 @@ build_get_build_packages() {
         libpng-dev
         libpspell-dev
         libpq-dev
-        libreadline6-dev
+        libreadline-dev
         libsqlite3-dev
         libssl-dev
         libwebp-dev
@@ -77,16 +78,20 @@ build_get_build_packages() {
 #
 build_get_runtime_packages() {
     local packages="
-        libcurl4
+        libavif16
+        libcurl4t64
+        libicu76
         libonig5
         libpq5
-        libreadline8
+        libreadline8t64
         libsodium-dev
-        libssl3
-        libzip4
+        libssl3t64
+        libzip5
         libbz2-1.0
         libncurses6
         libsqlite3-0
+        libheif-plugin-aomenc
+        libheif-plugin-x265
     "
 
     echo $packages
@@ -116,7 +121,8 @@ build_compile_php() {
     php_source_url="https://www.php.net/distributions/php-${PHP_VERSION}.tar.gz"
 
     info "🛠 Downloading source code for PHP ${PHP_VERSION} from ${php_source_url} ..."
-    with_backoff "curl -sfSL ${php_source_url} -o php.tar.gz" "15" || (
+    # The number of attempts is limited, so a wrong URL fails after about two minutes
+    with_backoff "curl -sfSL ${php_source_url} -o php.tar.gz" "8" || (
         error "Failed downloading PHP source from ${php_source_url}"
         exit 1
     )
@@ -137,10 +143,13 @@ build_compile_php() {
         exit 1
     fi
 
+    # set build provider
+    export PHP_BUILD_PROVIDER="Flownative GmbH - www.flownative.com"
+
     # For GCC warning options see: https://gcc.gnu.org/onlinedocs/gcc-3.4.4/gcc/Warning-Options.html
     export CFLAGS='-Wno-deprecated-declarations -Wno-stringop-overflow -Wno-implicit-function-declaration'
 
-    if [[ "${PHP_VERSION}" =~ ^8.[1-4] ]]; then
+    if [[ "${PHP_VERSION}" =~ ^8.[1-5] ]]; then
         ./configure \
             --prefix=${PHP_BASE_PATH} \
             --with-config-file-path="${PHP_BASE_PATH}/etc" \
@@ -157,6 +166,7 @@ build_compile_php() {
             --enable-pcntl \
             --enable-soap \
             --enable-sockets \
+            --with-avif \
             --with-curl \
             --with-freetype \
             --with-gmp \
@@ -239,17 +249,20 @@ build_php_extension() {
         # Download and extract source code
         info "🔌 ${extension_name}: Downloading extension source code from ${extension_url} ..."
 
-        with_backoff "curl -sSL ${extension_url} -o ${extension_name}.tar.gz" "15" || (
+        # Without --fail, curl would save the error page as the archive. The number of
+        # attempts is limited, so a wrong URL fails after about two minutes.
+        with_backoff "curl -sfSL ${extension_url} -o ${extension_name}.tar.gz" "8" || (
             error "Failed downloading extension ${extension_name}"
             exit 1
         )
-        tar -xf ${extension_name}.tar.gz -C ${extensions_dir} 2>/dev/null || (
+
+        mkdir -p "${extension_dir}"
+        tar -xzf "${extension_name}.tar.gz" -C "${extension_dir}" --strip-components=1 2>/dev/null || (
             error "Tar failed extracting the archive downloaded from ${extension_url}, returned exit code $?"
             exit 1
         )
 
-        mv "${extensions_dir}/${extension_name}"-* "${extension_dir}"
-        rm -f ${extension_name}.tar.gz "${extensions_dir}/package.xml"
+        rm -f ${extension_name}.tar.gz
     else
         info "🔌 ${extension_name}: No download URL specified, so not downloading extension source code"
     fi
@@ -394,12 +407,19 @@ case $1 in
 init)
     banner_flownative 'PHP'
 
-    if [[ ! "${PHP_VERSION}" =~ ^8.[1-4] ]]; then
+    if [[ ! "${PHP_VERSION}" =~ ^8.[1-5] ]]; then
         error "🛠 Unsupported PHP version '${PHP_VERSION}'"
         exit 1
     fi
 
     build_create_directories
+
+    # opcache is no longer loaded via zend_extension in PHP 8.5+
+    php_major="${PHP_VERSION%%.*}"
+    php_minor="${PHP_VERSION#*.}"; php_minor="${php_minor%%.*}"
+    if (( php_major >= 9 || (php_major == 8 && php_minor >= 5) )); then
+        sed -i 's/^zend_extension=opcache\.so/;zend_extension=opcache.so/' "${PHP_BASE_PATH}/etc/php.ini"
+    fi
     ;;
 prepare)
     packages_install $(build_get_runtime_packages) 1>$(debug_device)

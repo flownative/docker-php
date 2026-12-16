@@ -1,4 +1,29 @@
-FROM europe-docker.pkg.dev/flownative/docker/base:bookworm
+# -----------------------------------------------------------------------------
+# Build envsubst for the target architecture.
+#
+# This image ships the Go implementation of envsubst (github.com/a8m/envsubst)
+# rather than the GNU one, which would pull in gettext. Images based on this
+# one rely on it being available as well.
+#
+# The stage runs on the build platform and cross-compiles, so no emulation is
+# involved.
+
+FROM --platform=$BUILDPLATFORM harbor.flownative.io/docker.io/library/golang:1-alpine AS envsubst-builder
+
+ARG ENVSUBST_VERSION=v1.4.2
+ARG TARGETOS
+ARG TARGETARCH
+
+WORKDIR /src
+RUN go mod init envsubst-build \
+    && go get github.com/a8m/envsubst/cmd/envsubst@${ENVSUBST_VERSION} \
+    && CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+       go build -o /out/envsubst github.com/a8m/envsubst/cmd/envsubst
+
+# -----------------------------------------------------------------------------
+# The actual image
+
+FROM harbor.flownative.io/docker/base:trixie-slim
 
 LABEL org.opencontainers.image.authors="Robert Lemke <robert@flownative.com>"
 
@@ -14,6 +39,8 @@ ENV PHP_BASE_PATH="/opt/flownative/php" \
     LOG_DEBUG="false"
 
 USER root
+
+COPY --from=envsubst-builder /out/envsubst /usr/local/bin/envsubst
 
 COPY root-files /
 
@@ -34,6 +61,7 @@ RUN export FLOWNATIVE_LOG_PATH_AND_FILENAME=/dev/stdout \
     && /build.sh build_extension php-excimer \
     && /build.sh disable_extension php-excimer \
     && /build.sh build_extension ssh2 \
+    && /build.sh build_extension mongodb \
     && /build.sh clean
 
 USER 1000

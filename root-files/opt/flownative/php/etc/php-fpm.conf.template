@@ -10,7 +10,7 @@ daemonize = no
 ; tell the child processes to wait for 5s before executing the signal
 ; received from the parent process, to make the php-fpm container
 ; terminate gracefully:
-process_control_timeout = 5
+process_control_timeout = 15
 
 [www]
 
@@ -20,7 +20,18 @@ listen = [::]:${PHP_FPM_PORT}
 
 pm = ${PHP_FPM_PM_MODE}
 pm.max_children = ${PHP_FPM_MAX_CHILDREN}
+pm.max_requests = ${PHP_FPM_MAX_REQUESTS}
+
+request_terminate_timeout = ${PHP_FPM_REQUEST_TERMINATE_TIMEOUT}
+
+slowlog = ${PHP_FPM_SLOWLOG_PATH}
+request_slowlog_timeout = ${PHP_FPM_REQUEST_SLOWLOG_TIMEOUT}
 
 pm.status_path = /php-fpm-status
+
+; Only run files ending in .php. The default also allows .phar, which is not on
+; the upload blacklist of Flow. The status path above is answered before this
+; check and is not affected.
+security.limit_extensions = .php
 
 clear_env = no
