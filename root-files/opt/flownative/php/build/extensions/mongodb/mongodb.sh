@@ -40,7 +40,7 @@ extensions_mongodb_runtime_packages() {
 # @return string
 #
 extensions_mongodb_url() {
-    echo "https://github.com/mongodb/mongo-php-driver/releases/download/2.5.10/mongodb-2.5.10.tgz"
+    echo "https://github.com/mongodb/mongo-php-driver/releases/download/2.6.0/mongodb-2.6.0.tgz"
 }
 
 # ---------------------------------------------------------------------------------------
