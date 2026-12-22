@@ -47,6 +47,11 @@ export PHP_IGBINARY_ENABLE="${PHP_IGBINARY_ENABLE:-false}"
 
 export PHP_EXCIMER_ENABLE="${PHP_EXCIMER_ENABLE:-false}"
 
+export PHP_TIDEWAYS_ENABLE="${PHP_TIDEWAYS_ENABLE:-false}"
+export TIDEWAYS_APIKEY="${TIDEWAYS_APIKEY:-}"
+export TIDEWAYS_SERVICE="${TIDEWAYS_SERVICE:-}"
+export TIDEWAYS_TRACE_SAMPLE_RATE="${TIDEWAYS_TRACE_SAMPLE_RATE:-25}"
+
 export PHP_FPM_USER="1000"
 export PHP_FPM_GROUP="1000"
 export PHP_FPM_PORT="${PHP_FPM_PORT:-9000}"
@@ -117,6 +122,20 @@ php_fpm_initialize() {
         mv "${PHP_CONF_PATH}/conf.d/php-ext-php-excimer.ini.inactive" "${PHP_CONF_PATH}/conf.d/php-ext-php-excimer.ini"
     else
         info "PHP-FPM: Excimer is disabled"
+    fi
+
+    if is_boolean_yes "${PHP_TIDEWAYS_ENABLE}"; then
+        info "PHP-FPM: Tideways is enabled"
+        # Supervisor uses this variable to decide if the Tideways daemon is started,
+        # but does not accept all values is_boolean_yes() does
+        export PHP_TIDEWAYS_ENABLE="true"
+        # The file has been renamed already if the container was restarted
+        if [ -f "${PHP_CONF_PATH}/conf.d/php-ext-tideways.ini.inactive" ]; then
+            mv -f "${PHP_CONF_PATH}/conf.d/php-ext-tideways.ini.inactive" "${PHP_CONF_PATH}/conf.d/php-ext-tideways.ini"
+        fi
+    else
+        info "PHP-FPM: Tideways is disabled"
+        export PHP_TIDEWAYS_ENABLE="false"
     fi
 
     # Create a file descriptor for the PHP-FPM log output and clean up the log lines a bit:
